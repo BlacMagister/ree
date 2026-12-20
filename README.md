@@ -17,16 +17,18 @@ Remotion tersedia untuk produksi video terpisah. Blender dapat mengekspor aset k
 - Colyseus SDK untuk klien, Core dan WebSocket Transport untuk server, Schema untuk sinkronisasi data.
 - Electron untuk desktop. Setelah `npm ci`, jalankan `npx install-electron` untuk mengunduh runtime platform lokal.
 
-Paket ini tersedia untuk pengembangan berikutnya. Prototipe web masih berjalan mandiri tanpa server atau akun Supabase.
+Paket ini tersedia untuk pengembangan berikutnya. Game web masih berjalan mandiri tanpa server atau akun Supabase.
 
-## Benteng Senja v0.3
+## Benteng Senja v0.4
 
 Arwah mengejar, kelelawar bergerak cepat, golem memiliki HP tinggi dan penyihir menandai sasaran di tanah. Setiap tiga lantai, hadapi Raja Bara, Ratu Es atau Titan. Keluar dari lingkaran merah sebelum serangan jatuh. Genangan memperlambat langkah.
 
-Buka **Status** untuk menjeda arena dan melihat statistik. Tiap 100 XP atau satu kristal boss memberi satu poin skill. Pilih Tebas (+1 DMG), Nova (+3 DMG), atau Vitalitas (+25 HP saat ini dan maksimum). Tiap level juga memberi +1 DMG dasar.
+Buka **Tas** (I) untuk menjeda arena. Pilih Status (C) untuk statistik atau Skill (K) untuk peningkatan. Tiap 100 XP atau satu kristal boss memberi satu poin skill. Pilih Tebas (+1 DMG), Nova (+3 DMG), atau Vitalitas (+25 HP saat ini dan maksimum). Tiap level juga memberi +1 DMG dasar.
 
-Ramuan memulihkan hingga 30 HP, pedang memberi +1 DMG dan zirah memberi +2 DEF hingga 20 DEF. Dekati item untuk mengambilnya. Sisa drop dikumpulkan saat naik tangga. Progres berlaku selama satu permainan dan direset saat mulai ulang atau memuat ulang halaman.
+Ramuan memulihkan hingga 30 HP, pedang memberi +1 DMG dan zirah memberi +2 DEF hingga 20 DEF. Item otomatis masuk ke tas. Pakai ramuan lewat Tas atau Q. Saat terkena serangan atau memperoleh ramuan dengan HP 35% ke bawah, satu ramuan otomatis digunakan.
 
-Pilih Pedang (damage fisik), Tombak (jangkauan) atau Tongkat (Nova) di Status. Ketiganya berbagi tingkat. T1–15 mengikuti lantai dari Bronze hingga Diamond++. T16–20 masing-masing memerlukan satu segel tambahan serta nomor lantai yang sesuai. Petunjuk ada di daftar tingkat. Cincin memberi +2 DMG Nova dan sepatu memberi +5 kecepatan hingga +40. Bonus pedang dibatasi +10.
+Pilih Pedang (damage fisik), Tombak (jangkauan) atau Tongkat (Nova) di Tas. Ketiganya berbagi tingkat. T1–15 mengikuti lantai dari Bronze hingga Diamond++. T16–20 masing-masing memerlukan satu segel tambahan serta nomor lantai yang sesuai. Petunjuk ada di daftar tingkat. Cincin memberi +2 DMG Nova dan sepatu memberi +5 kecepatan hingga +40. Bonus pedang dibatasi +10.
 
 Enam arena berotasi mulai Benteng, Rawa, Kaldera, Gletser, Senja hingga Astral.
+
+Permainan tersimpan otomatis di browser ini. Saat memuat ulang di tengah pertarungan, tekan **Lanjut**. Kalah atau mengonfirmasi mulai ulang dari Status menghapus progres permainan tersebut. Gunakan tombol suara di bawah panel untuk mengaktifkan atau mematikan efek audio.

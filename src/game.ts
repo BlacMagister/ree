@@ -105,7 +105,7 @@ export const items = [
   "Sepatu",
   "Kristal",
 ] as const;
-type Item = (typeof items)[number];
+export type Item = (typeof items)[number];
 export function level(floor = 1, hp = 100, random = Math.random) {
   const enemies = Array.from({ length: Math.min(3 + floor, 10) }, (_, i) => {
     const angle = (i * 2 * Math.PI) / Math.min(3 + floor, 10) + random() * 0.4;
@@ -159,7 +159,7 @@ export function level(floor = 1, hp = 100, random = Math.random) {
     warnings: [] as (Point & { radius: number; time: number; hit: number })[],
   };
 }
-type State = ReturnType<typeof level>;
+export type State = ReturnType<typeof level>;
 export function stats(s: State) {
   const { blade, nova, vitality } = s.ranks;
   const tier = Math.min(s.floor, 15 + s.seals);
@@ -197,14 +197,17 @@ function hurt(s: State, hit: number) {
   s.hurt = 0.85;
   note(s, s.hero, "−" + amount, "#ff6976");
 }
+export function drink(s: State) {
+  const gain = Math.min(30, stats(s).max - s.hp);
+  if (!s.hp || gain <= 0 || !s.bag.Ramuan) return false;
+  s.bag.Ramuan--;
+  s.hp += gain;
+  note(s, s.hero, "+" + gain + " HP", "#72ffbf");
+  return true;
+}
 function collect(s: State, item: Item) {
   s.bag[item]++;
-
-  if (item === "Ramuan") {
-    const gain = Math.min(30, stats(s).max - s.hp);
-    s.hp += gain;
-    note(s, s.hero, "+" + gain + " HP", "#72ffbf");
-  } else note(s, s.hero, "+" + item, "#ffd577");
+  note(s, { x: s.hero.x, y: s.hero.y + 24 }, "+" + item, "#ffd577");
 }
 export function tick(
   s: State,
@@ -217,6 +220,8 @@ export function tick(
   if (!s.hp) return;
   if (x || y || attack || skill) s.active = true;
   if (!s.active) return;
+  const lifeBefore = s.hp,
+    potionsBefore = s.bag.Ramuan;
   const p = s.hero;
   s.effects = s.effects.filter((f) => (f.time -= dt) > 0);
   const slow = s.zone.pools.some(([a, b]) => Math.hypot(p.x - a, p.y - b) < 24);
@@ -294,15 +299,20 @@ export function tick(
   }
   const exit = y < 0 && !s.enemies.length && distance(p, gate) < 22;
   s.drops = s.drops.filter((drop) => {
-    if (
-      !exit &&
-      (distance(drop, p) > 22 ||
-        (drop.item === "Ramuan" && s.hp === stats(s).max))
-    )
+    const d = distance(drop, p);
+    if (!exit && d > 10 + dt * 260) {
+      drop.x += ((p.x - drop.x) * dt * 260) / d;
+      drop.y += ((p.y - drop.y) * dt * 260) / d;
       return true;
+    }
     collect(s, drop.item);
     return false;
   });
+  if (
+    (lifeBefore > s.hp || s.bag.Ramuan > potionsBefore) &&
+    s.hp <= stats(s).max * 0.35
+  )
+    drink(s);
   if (exit)
     Object.assign(s, level(s.floor + 1, Math.min(stats(s).max, s.hp + 25)), {
       xp: s.xp,

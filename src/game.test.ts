@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { level, tick, stats, upgrade } from "./game";
+import { level, tick, stats, upgrade, drink } from "./game";
 test("guards wait for input and eventually kill an idle hero", () => {
   const s = level();
   tick(s, 0.05, 0, 0, false);
@@ -62,6 +62,8 @@ test("gear, armor and potions respect caps", () => {
   for (const item of ["Ramuan", "Pedang", "Zirah"] as const)
     s.drops.push({ ...s.hero, item });
   tick(s, 0.01, 0, 0, true);
+  expect(s.bag.Ramuan).toBe(1);
+  expect(drink(s)).toBe(true);
   expect(s.hp).toBe(100);
   expect(stats(s)).toMatchObject({ attack: 2, armor: 2 });
   s.warnings.push({ ...s.hero, radius: 20, time: 0.01, hit: 15 });
@@ -138,4 +140,27 @@ test("weapon tradeoffs and item bonuses", () => {
   s.bag.Cincin = 1;
   expect(stats(s).magic).toBe(base.magic + 12);
   expect(stats(s).speed).toBe(105);
+});
+test("loot follows a moving player from across the arena and credits once", () => {
+  const s = level();
+  s.enemies = [];
+  s.drops.push({ x: 40, y: 80, item: "Pedang" });
+  for (let i = 0; i < 100; i++) tick(s, 0.025, 1, 0, false);
+  expect(s.bag.Pedang).toBe(1);
+  expect(s.drops).toHaveLength(0);
+});
+test("full HP keeps potions and a low HP hit uses only one", () => {
+  const s = level();
+  s.enemies = [];
+  s.drops.push({ ...s.hero, item: "Ramuan" });
+  tick(s, 0.01, 0, 0, true);
+  expect(drink(s)).toBe(false);
+  expect(s.bag.Ramuan).toBe(1);
+  s.bag.Ramuan = 4;
+  s.ranks.vitality = 5;
+  s.hp = 40;
+  s.warnings.push({ ...s.hero, time: 0.01, radius: 15, hit: 20 });
+  tick(s, 0.02, 0, 0, false);
+  tick(s, 0.02, 0, 0, false);
+  expect([s.hp, s.bag.Ramuan]).toEqual([50, 3]);
 });

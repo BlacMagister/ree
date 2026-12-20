@@ -189,52 +189,230 @@
       }
     }
 
-    dialog {
-      background: #19162c;
-      color: #ffe6b4;
-      border: 1px solid #bc9967;
-      border-radius: 16px;
-      width: min(380px, 94vw);
-      padding: 20px;
-      font: 14px/1.5 monospace;
-    }
-    dialog::backdrop {
-      background: #090617cc;
-    }
-    dialog h2 {
-      margin: 0;
-      font: bold 22px Georgia;
-    }
-    dialog button {
-      display: block;
-      width: 100%;
-      margin-top: 8px;
-      text-align: left;
+    #skills,
+    #pause {
       border-radius: 8px;
-    }
-    dialog button:disabled {
-      opacity: 0.55;
-    }
-    #close {
-      text-align: center;
-      background: #743147;
+      padding: 10px;
+      border-color: #69567e;
     }
     #skills {
-      border-radius: 7px;
-      color: #8affe1;
+      color: mintcream;
+      background: #2a2746;
     }
     #skills.ready {
       background: #ffda84;
       color: #251629;
     }
     #hp {
-      padding-bottom: 4px;
-      border-bottom: 3px solid transparent;
+      padding-bottom: 5px;
       background: linear-gradient(#ff586f, #ff586f) left bottom/var(--life) 3px
         no-repeat;
     }
+    #xp {
+      padding-bottom: 5px;
+      background: linear-gradient(#87e6ce, #87e6ce) left bottom/var(--xp) 3px
+        no-repeat;
+    }
+    #sheet {
+      background: linear-gradient(155deg, #29233f, #131324 70%);
+      background-color: #18162a;
+      color: #fff2d3;
+      border: 1px solid #94704b;
+      border-radius: 18px;
+      width: min(424px, 96vw);
+      max-height: 94dvh;
+      padding: 0;
+      font: 600 14px system-ui;
+      box-shadow: 0 20px 80px #0009;
+      overscroll-behavior: contain;
+    }
+    #sheet::backdrop {
+      background: #070619c9;
+      backdrop-filter: blur(5px);
+    }
+    #sheet button {
+      border: 1px solid #504764;
+      border-radius: 10px;
+      background: #29263e;
+      color: #e5daff;
+      min-height: 42px;
+    }
+    #sheet button:focus-visible {
+      outline: 2px solid #ffdd8b;
+    }
+    #sheet button[aria-pressed="true"] {
+      border-color: #f2bc66;
+      color: #ffe2a1;
+      background: #463448;
+      box-shadow: inset 0 0 18px #df944417;
+    }
+    #sheet button:disabled {
+      cursor: default;
+    }
+    #sheet img {
+      width: 44px;
+      height: 44px;
+      image-rendering: pixelated;
+      filter: drop-shadow(1px 3px 0 #080721aa);
+    }
+    #sheet small {
+      display: block;
+      font: 500 12px system-ui;
+      color: #cbbfe2;
+      margin-top: 2px;
+    }
+    .tabs {
+      position: sticky;
+      top: 0;
+      background: #201e34;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) 42px;
+      gap: 5px;
+      padding: 12px;
+      border-bottom: 1px solid #ffffff14;
+    }
+    .tabs button {
+      padding: 4px;
+    }
+    #sheet #close {
+      font-size: 21px;
+      color: #cdc4e6;
+      background: transparent;
+      border: 0;
+    }
+    #panel {
+      padding: 0 16px 16px;
+    }
+    .gear,
+    .upgrade,
+    .tip,
+    #sheet h3 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .gear {
+      padding: 12px 0;
+    }
+    .gear strong {
+      color: #ffda8e;
+      font-size: 16px;
+    }
+    .gear b,
+    #sheet h3 span,
+    .upgrade strong,
+    .tip button,
+    .meter b {
+      margin-left: auto;
+      color: #8bead5;
+    }
+    .trio,
+    .ranks {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    #sheet .trio button {
+      position: relative;
+      padding: 7px 0;
+      background-image: radial-gradient(ellipse at top, #9885e41c, transparent);
+    }
+    .trio img {
+      display: block;
+      margin: 0 auto 4px;
+    }
+    .loot b {
+      position: absolute;
+      right: 5px;
+      top: 4px;
+      color: #ffdf93;
+      font: bold 12px monospace;
+    }
+    #sheet h3 {
+      font-size: 15px;
+      margin: 14px 0 9px;
+    }
+    #sheet h3 span {
+      font-size: 12px;
+    }
+    .tip,
+    #sheet p {
+      font-size: 13px;
+      color: #d7cdee;
+    }
+    .tip {
+      min-height: 46px;
+      margin-top: 10px;
+    }
+    #sheet #use:disabled {
+      opacity: 0.45;
+    }
+    #sheet #use:not(:disabled),
+    .upgrade:not(:disabled) b {
+      background: #8bead5;
+      color: #102630;
+    }
+    .meter {
+      margin: 6px 0 12px;
+      color: #d8ceee;
+    }
+    .meter b {
+      float: right;
+    }
+    progress {
+      display: block;
+      width: 100%;
+      height: 9px;
+      margin-top: 5px;
+      accent-color: #f87288;
+    }
+    .meter + .meter progress {
+      accent-color: #80e8d6;
+    }
+    .values div {
+      padding: 10px;
+      background: #ffffff09;
+      border-radius: 8px;
+      color: #b5aec9;
+      font-size: 12px;
+    }
+    .values strong {
+      display: block;
+      color: #fff0c9;
+      font: bold 20px monospace;
+    }
+    #sheet details {
+      margin: 16px 0;
+      color: #c8bee4;
+    }
+    summary {
+      cursor: pointer;
+    }
+    .ranks {
+      grid-template-columns: 1fr 1fr;
+      font-size: 12px;
+    }
+    #sheet #reset {
+      color: #ffa6b5;
+      background: transparent;
+    }
+    .upgrade {
+      width: 100%;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+    .upgrade b {
+      background: #433958;
+      color: #b6a7cc;
+      padding: 8px;
+      border-radius: 8px;
+    }
+    #saveError {
+      color: #ff9c94;
+    }
     @media (max-width: 960px), (max-height: 680px) {
-      small {
+      footer small {
         display: none;
       }
     }
@@ -243,7 +421,8 @@
         font-size: 11px;
         gap: 3px;
       }
-      footer button {
+      #pause,
+      #skills {
         padding: 9px 5px;
       }
       header {
@@ -253,29 +432,186 @@
         font-size: 16px;
       }
     }
-    #forge {
-      color: #ffd486;
-      font-weight: bold;
+    @media (max-width: 360px), (max-height: 560px) {
+      #panel {
+        padding: 0 10px 8px;
+      }
+      #sheet img {
+        width: 34px;
+        height: 34px;
+      }
+      #sheet {
+        font-size: 12px;
+      }
+      .tabs {
+        padding: 7px;
+      }
+      .gear {
+        padding: 7px 0;
+      }
+      .loot b {
+        right: 2px;
+        font-size: 10px;
+      }
     }
-    #loadout {
-      display: flex;
-      gap: 4px;
-      margin-bottom: 10px;
+
+    #sheet #sound {
+      display: block;
+      margin: 0 auto 10px;
+      border: 0;
+      background: none;
+      color: #9fdbdc;
+      font-size: 12px;
+      min-height: 32px;
+      padding: 4px;
     }
-    #loadout button {
-      text-align: center;
-      padding: 9px 1px;
+    #pad {
+      background: radial-gradient(
+        circle,
+        #b79265 0 4%,
+        #312641 5% 15%,
+        #171429 16% 68%,
+        #503957 69% 70%,
+        transparent 71%
+      );
     }
-    #loadout .selected {
-      background: #8af1cf;
-      color: #161322;
+    #pad button {
+      background: linear-gradient(#47375e, #251e39);
+      box-shadow: inset 0 -4px #1c182b;
     }
-    summary {
-      cursor: pointer;
-      color: #8af1cf;
+    #pad button.down {
+      background: #ffca84;
     }
-    #sheet p {
-      margin: 8px 0;
+    #attack {
+      background: radial-gradient(circle at 45% 30%, #c94b62, #781f41);
+      box-shadow:
+        inset 0 -6px #501833,
+        0 4px 16px #b3285240;
+    }
+    #nova {
+      background: conic-gradient(#285457 var(--charge, 100%), #191b31 0);
+      box-shadow: inset 0 0 0 5px #15132b;
+    }
+    #nova.down {
+      background: #ffca84;
+    }
+    .actions button {
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 2px;
+    }
+    .actions img {
+      width: 29px;
+      height: 29px;
+      image-rendering: pixelated;
+      pointer-events: none;
+    }
+    #attack img {
+      width: 36px;
+      height: 36px;
+    }
+    #attack,
+    #nova {
+      font-size: 12px;
+    }
+    #hp,
+    #xp {
+      font-variant-numeric: tabular-nums;
+    }
+    button {
+      -webkit-tap-highlight-color: transparent;
+    }
+    @media (orientation: landscape) and (max-height: 580px) {
+      .tabs {
+        padding: 5px;
+      }
+      #panel {
+        padding-bottom: 0;
+      }
+    }
+
+    #quick {
+      display: none;
+    }
+    @media (orientation: portrait) and (min-height: 650px) and (max-width: 740px) {
+      main {
+        width: 96vw;
+      }
+      header {
+        gap: 12px 0;
+        margin-bottom: 14px;
+        font-size: 13px;
+      }
+      h1 {
+        width: 100%;
+        text-align: center;
+        font-size: clamp(22px, 6vw, 32px);
+        background: linear-gradient(90deg, transparent, #372745, transparent);
+        padding: 10px 0;
+        margin-bottom: 4px;
+      }
+      #status,
+      #floor {
+        padding: 0 4px;
+      }
+      footer {
+        margin-top: 14px;
+        font-size: 13px;
+      }
+      #skills,
+      #pause {
+        padding: 12px 9px;
+      }
+      #xp,
+      #hp {
+        padding: 7px 1px;
+      }
+      #quick {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin: 14px 0 0;
+      }
+      #quick button {
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 9px 3px;
+        border-radius: 10px;
+        background: #231f36;
+        border-color: #4d4361;
+      }
+      #quick img {
+        width: 26px;
+        height: 26px;
+        image-rendering: pixelated;
+      }
+      #quick button:disabled {
+        color: #b7a5ca;
+      }
+      nav {
+        margin-top: clamp(16px, 4vh, 42px);
+      }
+    }
+    @media (orientation: portrait) and (min-height: 740px) and (min-width: 370px) and (max-width: 740px) {
+      #pad {
+        width: 168px;
+        height: 168px;
+      }
+      #attack {
+        width: 94px;
+        height: 94px;
+      }
+      #nova {
+        width: 74px;
+        height: 74px;
+      }
+      nav {
+        padding: 0 4px;
+      }
     }
   </style>
   <main>
@@ -287,8 +623,16 @@
     <footer>
       <strong id="hp"></strong><b id="xp"></b
       ><small>WASD / Panah · Spasi tebas · E nova</small
-      ><button id="skills">Status</button><button id="pause">Jeda</button>
+      ><button id="skills" aria-label="Inventori, status dan skill">Tas</button
+      ><button id="pause">Jeda</button>
     </footer>
+    <div id="quick">
+      <button id="character"></button><button id="talents"></button
+      ><button id="potion" aria-label="Pakai ramuan"></button>
+    </div>
+    <div id="saveError" role="status" hidden>
+      Penyimpanan lokal tidak tersedia
+    </div>
     <nav aria-label="Kontrol game">
       <div id="pad">
         <button data-key="w" aria-label="Atas">▲</button
@@ -297,31 +641,19 @@
         ><button data-key="s" aria-label="Bawah">▼</button>
       </div>
       <div class="actions">
-        <button id="nova" data-key="e">Nova</button
+        <button id="nova" data-key="e" aria-label="Nova">Nova</button
         ><button id="attack" data-key=" ">Tebas</button>
       </div>
     </nav>
   </main>
   <dialog id="sheet">
-    <h2>Status &amp; skill</h2>
-    <p id="values"></p>
-    <div id="forge"></div>
-    <div id="loadout">
-      <button>Pedang</button><button>Tombak</button><button>Tongkat</button>
+    <div class="tabs">
+      <button data-tab>Tas</button><button data-tab>Status</button
+      ><button data-tab>Skill</button
+      ><button id="close" aria-label="Tutup">×</button>
     </div>
-    <details>
-      <summary>Daftar tingkat &amp; petunjuk</summary>
-      <p id="journal"></p>
-    </details>
-    <p id="loot"></p>
-    <strong id="points"></strong>
-    <button data-up="blade"></button><button data-up="nova"></button
-    ><button data-up="vitality"></button>
-    <p>
-      Ambil item dengan mendekat. Sisa item otomatis diambil saat naik. Hindari
-      lingkaran merah dan genangan yang memperlambat gerak.
-    </p>
-    <button id="close">Kembali</button>
+    <section id="panel"></section>
+    <button id="sound">Suara aktif</button>
   </dialog>
   <script type="module" src="/src/main.ts"></script>
 </html>

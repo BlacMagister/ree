@@ -1,7 +1,22 @@
-import { level, tick, stats, upgrade, tiers, weapons } from "./game";
+import { menu } from "./menu";
+import { tone } from "./sound";
+import { art, icon } from "./icons";
+import { load, save } from "./save";
+import { level, tick, stats, drink } from "./game";
 const c = document.querySelector("canvas")!.getContext("2d")!;
 const el = (id: string) => document.getElementById(id)!;
-const s = level();
+el("attack").innerHTML = icon("Pedang") + "Tebas";
+el("nova").innerHTML = icon("Nova") + '<div id="timer">Nova</div>';
+const saved = load();
+const s = saved ?? level();
+let paused = !!saved && s.active;
+let lastSave = performance.now();
+function persist() {
+  lastSave = performance.now();
+  el("saveError").hidden = save(s);
+}
+addEventListener("pagehide", persist);
+
 const keys = new Set<string>();
 const keyboard = new Set<string>();
 const fingers = new Map<number, string[]>();
@@ -29,74 +44,31 @@ function clearInput() {
   taps.clear();
   sync();
 }
-let paused = false;
-
 const sheet = el("sheet") as HTMLDialogElement;
-function refresh() {
-  const a = stats(s);
-  el("values").textContent =
-    "HP " +
-    s.hp +
-    "/" +
-    a.max +
-    " · DMG " +
-    a.attack +
-    " · Nova " +
-    a.magic +
-    " · DEF " +
-    a.armor;
-  el("values").textContent += " · Jarak " + a.range + " · Laju " + a.speed;
-  el("forge").textContent =
-    weapons[s.weapon] +
-    " " +
-    tiers[a.tier - 1] +
-    " · " +
-    a.tier +
-    "/20 · Segel " +
-    s.seals +
-    "/5";
-  el("journal").textContent =
-    "Naik satu tingkat tiap lantai hingga T15. T16–20 perlu lantai yang sesuai dan satu segel per tingkat. Ketika sunyi, bangunkan bintang kecil dengan Nova. " +
-    tiers
-      .map((name, i) => i + 1 + ". " + (i < 15 || i < a.tier ? name : "???"))
-      .join(" · ");
-  el("loadout")
-    .querySelectorAll("button")
-    .forEach((btn, i) => {
-      btn.classList.toggle("selected", i === s.weapon);
-      btn.onclick = () => {
-        s.weapon = i;
-        refresh();
-      };
-    });
-  el("loot").textContent =
-    "Item terkumpul • " +
-    Object.entries(s.bag)
-      .map(([name, n]) => name + " ×" + n)
-      .join(" · ");
-  el("points").textContent =
-    "Poin skill: " + a.points + " · 1 per level atau kristal";
-  const names = {
-    blade: "Tebas +1 DMG",
-    nova: "Nova +3 DMG",
-    vitality: "Vitalitas +25 HP",
-  };
-  sheet.querySelectorAll<HTMLButtonElement>("[data-up]").forEach((b) => {
-    const key = b.dataset.up as keyof typeof names;
-    b.textContent = "Lv " + s.ranks[key] + "   ·   " + names[key];
-    b.disabled = !a.points || !s.hp;
-    b.onclick = () => {
-      upgrade(s, key);
-      refresh();
-    };
-  });
-}
-el("skills").onclick = () => {
+function reset() {
   clearInput();
-  refresh();
-  sheet.showModal();
+  Object.assign(s, level());
+  paused = false;
+  persist();
+}
+const showMenu = menu(s, reset, persist);
+function openBag(i = 0) {
+  clearInput();
+  persist();
+  showMenu(i);
+}
+el("skills").onclick = () => openBag();
+el("character").innerHTML = icon("Zirah") + "Status";
+el("talents").innerHTML = icon("Kristal") + '<div id="available"></div>';
+el("potion").innerHTML = icon("Ramuan") + '<div id="stock"></div>';
+el("character").onclick = () => openBag(1);
+el("talents").onclick = () => openBag(2);
+el("potion").onclick = () => {
+  if (drink(s)) {
+    tone(400, 660);
+    persist();
+  }
 };
-el("close").onclick = () => sheet.close();
 sheet.onclose = () => {
   clearInput();
   el("skills").blur();
@@ -104,8 +76,7 @@ sheet.onclose = () => {
 function toggle() {
   clearInput();
   if (!s.hp) {
-    Object.assign(s, level());
-    paused = false;
+    reset();
   } else paused = !paused;
 }
 el("pause").onclick = () => {
@@ -116,7 +87,13 @@ onkeydown = (e) => {
   if (sheet.open) return;
   const k = e.key.toLowerCase();
   if (k === " " || k.startsWith("arrow")) e.preventDefault();
-  if (e.repeat) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === "i" || k === "k" || k === "c")
+    return openBag(k === "i" ? 0 : k === "c" ? 1 : 2);
+  if (!paused && k === "q") {
+    if (drink(s)) persist();
+    return;
+  }
   if (k === "p" || (!s.hp && k === "r")) return toggle();
   if (paused || !s.hp) return;
   keyboard.add(k);
@@ -128,6 +105,7 @@ onkeyup = (e) => {
   sync();
 };
 function suspend() {
+  persist();
   clearInput();
   if (s.active && s.hp) paused = true;
 }
@@ -448,6 +426,13 @@ let last = performance.now();
 function draw(now: number) {
   const t = now / 1000;
   const previousFloor = s.floor;
+  const playing = s.active && s.hp && !paused && !sheet.open;
+  const oldCount = s.enemies.length;
+  const oldLife = s.hp;
+  const oldDrops = s.drops.length,
+    oldCool = s.cool,
+    oldNova = s.nova,
+    oldSeals = s.seals;
   const held = (a: string) => Number(keys.has(a) || taps.has(a));
   if (!paused && !sheet.open)
     tick(
@@ -460,6 +445,20 @@ function draw(now: number) {
     );
   taps.clear();
   if (previousFloor !== s.floor) clearInput();
+  if (previousFloor !== s.floor || oldSeals !== s.seals) tone(392, 1046, 0.4);
+  else if (oldLife > s.hp) tone(145, 43, 0.22, "triangle");
+  else if (oldDrops > s.drops.length) tone(960, 1320, 0.14);
+  else if (s.nova > oldNova) tone(300, 1000, 0.35);
+  else if (s.cool > oldCool) tone(400, 75, 0.11, "triangle");
+  if (
+    oldDrops !== s.drops.length ||
+    oldSeals !== s.seals ||
+    oldLife !== s.hp ||
+    oldCount !== s.enemies.length ||
+    previousFloor !== s.floor ||
+    (playing && now - lastSave >= 1500)
+  )
+    persist();
   last = now;
   arena(t);
   for (const w of s.warnings) {
@@ -475,19 +474,15 @@ function draw(now: number) {
     c.stroke();
   }
   for (const drop of s.drops) {
-    const [icon, color] = {
-      Sepatu: ["»", "#99ebff"],
-      Cincin: ["○", "#f1a1ff"],
-      Ramuan: ["+", "#ff709c"],
-      Pedang: ["†", gold],
-      Zirah: ["◆", mint],
-      Kristal: ["✦", "#dc9aff"],
-    }[drop.item];
-    const y = drop.y + 2 * Math.sin(t * 4);
-    glow(drop.x, y, 17, color + "99");
-    box(drop.x - 6, y - 7, 13, 13, color);
-    box(drop.x - 5, y - 6, 11, 11, ink);
-    label(drop.x, y + 3, icon, color);
+    glow(drop.x, drop.y, 16, "#ffcf7999");
+    c.imageSmoothingEnabled = false;
+    c.drawImage(
+      art.get(drop.item)!,
+      Math.round(drop.x) - 9,
+      Math.round(drop.y) - 9,
+      18,
+      18,
+    );
   }
 
   if (s.nova > 4.6) {
@@ -573,13 +568,47 @@ function draw(now: number) {
     c.fillStyle = gold;
     c.textAlign = "center";
     c.font = "bold 22px Georgia";
-    c.fillText(paused ? "Jeda" : "Kamu gugur", 240, 135);
+    c.fillText(paused ? "Jeda" : "Kamu gugur", 240, 126);
+    label(
+      240,
+      149,
+      "Lantai " +
+        s.floor +
+        "  ·  " +
+        s.zone.name +
+        "  ·  Lv " +
+        (1 + Math.floor(s.xp / 100)),
+      mint,
+    );
+    label(
+      240,
+      171,
+      paused ? "Tekan Lanjut untuk bermain" : "Main lagi dari lantai 1",
+      gold,
+    );
   }
-  el("nova").textContent = s.nova ? Math.ceil(s.nova) + " dtk" : "Nova";
+  if (!s.active && !paused && s.hp) {
+    box(128, 249, 224, 17, "#120e24ee");
+    label(
+      240,
+      261,
+      s.floor === 1
+        ? "Bergerak atau tebas untuk mulai"
+        : "Lantai " + s.floor + " · " + s.zone.name,
+      gold,
+    );
+  }
+  el("nova").style.setProperty("--charge", 100 - s.nova * 20 + "%");
+  el("timer").textContent = s.nova ? Math.ceil(s.nova) + " dtk" : "Nova";
   el("xp").textContent =
     "Lv " + (1 + Math.floor(s.xp / 100)) + " · " + (s.xp % 100) + "/100 XP";
   const a = stats(s);
-  el("skills").textContent = a.points ? "Skill +" + a.points : "Status";
+  el("stock").textContent = "×" + s.bag.Ramuan;
+  el("available").textContent = a.points ? "Skill +" + a.points : "Skill";
+  (el("potion") as HTMLButtonElement).disabled =
+    !s.hp || !s.bag.Ramuan || s.hp >= a.max || paused;
+  el("skills").textContent = a.points ? "Tas ◆" + a.points : "Tas";
+  el("xp").style.setProperty("--xp", (s.xp % 100) + "%");
   el("skills").classList.toggle("ready", a.points > 0);
   el("hp").style.setProperty("--life", (s.hp / a.max) * 100 + "%");
   el("hp").textContent = "♥ " + s.hp + "/" + a.max;
