@@ -7,3 +7,13 @@ Gunakan Node.js 24 dan jalankan `npm ci`, lalu `npm run dev`. Buka alamat lokal 
 GitHub Actions menjalankan `npm test` dan `npm run build` setiap push dan pull request. Build lokal tersedia di `dist/`.
 
 Remotion tersedia untuk produksi video terpisah. Blender dapat mengekspor aset ke GLB. Build web saat ini tidak memerlukan Blender, Rust, C++ atau Unreal Engine.
+
+## Perangkat pengembangan
+
+- Rapier 3D (WASM) untuk fisika, Yuka untuk AI, Howler untuk audio dan GSAP untuk animasi.
+- Zustand untuk data sesi dan Dexie untuk penyimpanan lokal di IndexedDB.
+- Supabase JS untuk layanan daring. Gunakan hanya kunci publik di klien.
+- Colyseus SDK untuk klien, Core dan WebSocket Transport untuk server, Schema untuk sinkronisasi data.
+- Electron untuk desktop. Setelah `npm ci`, jalankan `npx install-electron` untuk mengunduh runtime platform lokal.
+
+Paket ini tersedia untuk pengembangan berikutnya. Prototipe web masih berjalan mandiri tanpa server atau akun Supabase.
