@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { level, tick } from "./game";
+import { level, tick, stats, upgrade } from "./game";
 test("guards wait for input and eventually kill an idle hero", () => {
   const s = level();
   tick(s, 0.05, 0, 0, false);
@@ -33,10 +33,109 @@ test("nova hits once per cooldown and carries XP to the next floor", () => {
   s.enemies[0].y = 58;
   s.enemies[0].hp = 1;
   tick(s, 0.02, 0, 0, true);
+  expect(s.floor).toBe(3);
+  tick(s, 0.02, 0, -1, false);
   expect([s.floor, s.xp]).toEqual([4, 60]);
 });
 test("diagonal speed is capped", () => {
   const s = level();
   tick(s, 0.05, 1, -1, false);
   expect(Math.hypot(s.hero.x - 240, s.hero.y - 185)).toBeCloseTo(5);
+});
+test("loot and upgrades survive ascent without duplicate credit", () => {
+  const s = level(3, 60);
+  s.enemies = s.enemies.slice(0, 1);
+  Object.assign(s.enemies[0], { x: 240, y: 145, hp: 1 });
+  tick(s, 0.02, 0, 0, true);
+  expect(s.drops[0].item).toBe("Kristal");
+  s.hero.y = 58;
+  tick(s, 0.02, 0, -1, false);
+  expect(stats(s).points).toBe(1);
+  upgrade(s, "vitality");
+  upgrade(s, "nova");
+  expect(stats(s)).toMatchObject({ points: 0, max: 125, magic: 4 });
+  expect(s.hp).toBe(110);
+  expect(s.drops).toHaveLength(0);
+});
+test("gear, armor and potions respect caps", () => {
+  const s = level(1, 95);
+  for (const item of ["Ramuan", "Pedang", "Zirah"] as const)
+    s.drops.push({ ...s.hero, item });
+  tick(s, 0.01, 0, 0, true);
+  expect(s.hp).toBe(100);
+  expect(stats(s)).toMatchObject({ attack: 2, armor: 2 });
+  s.warnings.push({ ...s.hero, radius: 20, time: 0.01, hit: 15 });
+  tick(s, 0.02, 0, 0, false);
+  expect(s.hp).toBe(87);
+});
+test("boss patterns differ and victory clears pending hits", () => {
+  for (const [index, floor] of [3, 6, 9].entries()) {
+    const s = level(floor);
+    s.enemies = s.enemies.slice(0, 1);
+    const boss = s.enemies[0];
+    boss.cast = 0;
+    tick(s, 0.02, 0, 0, true);
+    expect(s.warnings.length).toBe(index === 1 ? 3 : 1);
+    expect(s.warnings[0].radius).toBe([34, 23, 51][index]);
+    Object.assign(boss, { ...s.hero, hp: 1 });
+    tick(s, 0.02, 0, 0, false, true);
+    expect(s.warnings).toHaveLength(0);
+  }
+});
+test("knockback stays inside the room and awards each kill once", () => {
+  const s = level();
+  s.enemies = s.enemies.slice(0, 1);
+  const e = s.enemies[0];
+  s.hero.x = 48;
+  Object.assign(e, { x: 35, y: 185, hp: 2 });
+  tick(s, 0.05, 0, 0, true);
+  for (let i = 0; i < 30; i++) tick(s, 0.05, 0, 0, true);
+  expect(e.x).toBeGreaterThanOrEqual(35);
+  expect(s.xp).toBe(10);
+});
+test("upgrades affect melee and magic and pools slow movement", () => {
+  const s = level(1);
+  s.xp = 200;
+  upgrade(s, "blade");
+  upgrade(s, "nova");
+  expect(stats(s)).toMatchObject({ attack: 4, magic: 7, points: 0 });
+  s.hero = { x: 100, y: 150 };
+  tick(s, 0.05, 1, 0, false);
+  expect(s.hero.x).toBeCloseTo(103.1);
+});
+test("twenty weapon tiers with five gated by discoveries", () => {
+  for (let i = 1; i <= 21; i++) {
+    const s = level(i);
+    expect(stats(s).tier).toBe(Math.min(i, 15));
+    s.seals = 5;
+    expect(stats(s).tier).toBe(Math.min(i, 20));
+  }
+});
+test("only a cleared room can reward one seal per floor", () => {
+  const s = level();
+  Object.assign(s.hero, s.rune);
+  tick(s, 0.01, 0, 0, false, true);
+  expect(s.seals).toBe(0);
+  s.enemies = [];
+  for (let i = 0; i < 2; i++) {
+    s.nova = 0;
+    tick(s, 0.01, 0, 0, false, true);
+  }
+  expect(s.seals).toBe(1);
+  Object.assign(s.hero, { x: 240, y: 58 });
+  tick(s, 0.01, 0, -1, false);
+  expect(s.seals).toBe(1);
+  expect(s.found).toBe(false);
+});
+test("weapon tradeoffs and item bonuses", () => {
+  const s = level(5);
+  const base = stats(s);
+  s.weapon = 1;
+  expect(stats(s).range).toBeGreaterThan(base.range);
+  expect(stats(s).attack).toBeLessThan(base.attack);
+  s.weapon = 2;
+  s.bag.Sepatu = 1;
+  s.bag.Cincin = 1;
+  expect(stats(s).magic).toBe(base.magic + 12);
+  expect(stats(s).speed).toBe(105);
 });

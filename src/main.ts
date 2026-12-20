@@ -1,4 +1,4 @@
-import { level, tick } from "./game";
+import { level, tick, stats, upgrade, tiers, weapons } from "./game";
 const c = document.querySelector("canvas")!.getContext("2d")!;
 const el = (id: string) => document.getElementById(id)!;
 const s = level();
@@ -30,6 +30,77 @@ function clearInput() {
   sync();
 }
 let paused = false;
+
+const sheet = el("sheet") as HTMLDialogElement;
+function refresh() {
+  const a = stats(s);
+  el("values").textContent =
+    "HP " +
+    s.hp +
+    "/" +
+    a.max +
+    " · DMG " +
+    a.attack +
+    " · Nova " +
+    a.magic +
+    " · DEF " +
+    a.armor;
+  el("values").textContent += " · Jarak " + a.range + " · Laju " + a.speed;
+  el("forge").textContent =
+    weapons[s.weapon] +
+    " " +
+    tiers[a.tier - 1] +
+    " · " +
+    a.tier +
+    "/20 · Segel " +
+    s.seals +
+    "/5";
+  el("journal").textContent =
+    "Naik satu tingkat tiap lantai hingga T15. T16–20 perlu lantai yang sesuai dan satu segel per tingkat. Ketika sunyi, bangunkan bintang kecil dengan Nova. " +
+    tiers
+      .map((name, i) => i + 1 + ". " + (i < 15 || i < a.tier ? name : "???"))
+      .join(" · ");
+  el("loadout")
+    .querySelectorAll("button")
+    .forEach((btn, i) => {
+      btn.classList.toggle("selected", i === s.weapon);
+      btn.onclick = () => {
+        s.weapon = i;
+        refresh();
+      };
+    });
+  el("loot").textContent =
+    "Item terkumpul • " +
+    Object.entries(s.bag)
+      .map(([name, n]) => name + " ×" + n)
+      .join(" · ");
+  el("points").textContent =
+    "Poin skill: " + a.points + " · 1 per level atau kristal";
+  const names = {
+    blade: "Tebas +1 DMG",
+    nova: "Nova +3 DMG",
+    vitality: "Vitalitas +25 HP",
+  };
+  sheet.querySelectorAll<HTMLButtonElement>("[data-up]").forEach((b) => {
+    const key = b.dataset.up as keyof typeof names;
+    b.textContent = "Lv " + s.ranks[key] + "   ·   " + names[key];
+    b.disabled = !a.points || !s.hp;
+    b.onclick = () => {
+      upgrade(s, key);
+      refresh();
+    };
+  });
+}
+el("skills").onclick = () => {
+  clearInput();
+  refresh();
+  sheet.showModal();
+};
+el("close").onclick = () => sheet.close();
+sheet.onclose = () => {
+  clearInput();
+  el("skills").blur();
+};
 function toggle() {
   clearInput();
   if (!s.hp) {
@@ -42,6 +113,7 @@ el("pause").onclick = () => {
   el("pause").blur();
 };
 onkeydown = (e) => {
+  if (sheet.open) return;
   const k = e.key.toLowerCase();
   if (k === " " || k.startsWith("arrow")) e.preventDefault();
   if (e.repeat) return;
@@ -146,6 +218,67 @@ const ghost = [
   " pp ppp pp ",
   " p   p   p ",
 ];
+const bat = [
+  "p             p",
+  "pp  r     r  pp",
+  "ppp pp   pp ppp",
+  " ppppppppppppp ",
+  " ppbbwbbbwbbpp ",
+  "  pppgrrrgppp  ",
+  "  p pwwwwwp p  ",
+  "     pp pp     ",
+];
+const rock = [
+  "   sssss   ",
+  "  sssssss  ",
+  "  sbrrrbs  ",
+  "  sbbbbbs  ",
+  "sssgggggsss",
+  "ssssspsssss",
+  "sssspwpssss",
+  "ssssspsssss",
+  "ggsssssssgg",
+  "sssgggggsss",
+  "ss sssss ss",
+  "   ss ss   ",
+  "  sss sss  ",
+];
+const mage = [
+  "     m     ",
+  "    mpp    ",
+  "   mpppp   ",
+  "  mpppppp  ",
+  " ppbbbbbpp ",
+  " pbmmbmmbp ",
+  "  pbbbbbp  ",
+  "   ggggg   ",
+  "  ppmmppp  ",
+  " ppmmmmppp ",
+  "mpppmmppppm",
+  "  ppmmppp  ",
+  " pppmmpppp ",
+  "mmmmmmmmmmm",
+];
+const forms = [
+  ghost,
+  bat,
+  rock,
+  mage,
+  ghost.map((r) => r.replaceAll("p", "r")),
+  mage.map((r) => r.replaceAll("p", "s")),
+  rock.map((r) => r.replaceAll("s", "g")),
+];
+function label(x: number, y: number, text: string, color: string) {
+  c.save();
+  c.font = "bold 10px monospace";
+  c.textAlign = "center";
+  c.lineWidth = 3;
+  c.strokeStyle = ink;
+  c.strokeText(text, x, y);
+  c.fillStyle = color;
+  c.fillText(text, x, y);
+  c.restore();
+}
 const colors: Record<string, string> = {
   r: "#ff405e",
   p: "#8851bc",
@@ -184,7 +317,7 @@ function arena(t: number) {
       const x = i * 24,
         y = j * 16,
         n = Math.abs(Math.sin(i * 19 + j * 83 + s.floor) * 999) | 0;
-      box(x, y, 23, 15, ["#34304e", "#383553", "#302e49", "#403958"][n % 4]);
+      box(x, y, 23, 15, s.zone.tiles[n % 4]);
       box(x, y, 23, 1, "#514964");
       box(x + (n % 17), y + 4 + (n % 9), 4, 1, "#28253f");
       if (n % 7 === 0)
@@ -211,12 +344,89 @@ function arena(t: number) {
   }
   for (const x of [94, 386]) {
     box(x - 15, 0, 30, 37, "#741c47");
-    box(x - 11, 0, 22, 41, "#ac294c");
+    box(x - 11, 0, 22, 41, s.zone.accent);
     for (let j = -8; j <= 8; j++)
       box(x - 6 + Math.abs(j) * 0.75, j + 19, 13 - Math.abs(j) * 1.5, 1, gold);
     box(x - 1, 14, 3, 11, ink);
   }
+  const sunset = s.zone.name === "Senja";
+  if (sunset || s.zone.name === "Astral") {
+    for (let i = 0; i < 48; i++)
+      box(
+        0,
+        i,
+        480,
+        1,
+        sunset
+          ? ["#55254e", "#913557", "#e15d53", "#ffae64"][i >> 4]
+          : "#110d31",
+      );
+    for (let i = 0; i < 75; i++)
+      box((i * 83) % 480, (i * i * 13) % 47, 1, 1, "#fff2db");
+    for (const x of [0, 456])
+      box(x, 48, 24, 222, sunset ? "#73304b" : "#140f31");
+    const moon = sunset ? 112 : 368;
+    glow(moon, 23, 55, s.zone.accent + "88");
+    for (let i = -17; i <= 17; i++) {
+      const r = Math.round(Math.sqrt(289 - i * i));
+      box(moon - r, 23 + i, r * 2, 1, sunset ? "#ffe598" : "#dccbfc");
+      if (!sunset) box(moon - r + 7, 20 + i, r * 2, 1, "#110d31");
+    }
+    for (let i = 0; i < 60; i++) {
+      const h = 5 + ((i * 37) % 19);
+      box(i * 8, 48 - h, 8, h, ink);
+      if (i % 3 === 0) box(i * 8 + 3, 44 - h, 2, 5, ink);
+      box(i * 8 + 3, 51 - h, 2, 3, s.zone.accent);
+    }
+    if (!sunset)
+      for (let i = 0; i < 4; i++) {
+        c.strokeStyle = "#7560be";
+        c.lineWidth = 1;
+        c.beginPath();
+        c.ellipse(240, 150, 60 + i * 28, 36 + i * 16, 0, 0, Math.PI * 2);
+        c.stroke();
+      }
+  }
+  if (s.zone.name !== "Benteng")
+    for (let i = 0; i < 44; i++) {
+      const x = (i * 103 + Math.sin(t + i) * 6 + 480) % 480;
+      const y =
+        (i * 61 +
+          (sunset || s.zone.name === "Kaldera" ? -1 : 1) * ((t * 20) % 270) +
+          270) %
+        270;
+      box(x, y, 2, 2, s.zone.name === "Gletser" ? "#c5efff" : s.zone.accent);
+    }
+  for (const [x, y] of s.zone.pools) {
+    glow(x, y, 36, s.zone.accent + "aa");
+    for (let j = -11; j <= 11; j++) {
+      const w = Math.floor(Math.sqrt(121 - j * j)) * 2;
+      box(
+        x - w,
+        y + j * 2,
+        w * 2,
+        2,
+        Math.abs(j) > 9 ? s.zone.accent : "#151631",
+      );
+      if (j % 3 === 0)
+        box(x + Math.sin(t + j) * w * 0.6 - 2, y + j * 2, 5, 1, s.zone.accent);
+    }
+  }
   const open = !s.enemies.length;
+  if (open && !s.found && s.seals < 5) {
+    glow(s.rune.x, s.rune.y, 16 + Math.sin(t * 4) * 5, "#ffda6b99");
+    label(s.rune.x, s.rune.y + 4, "✦", gold);
+  }
+  if (s.found || s.seals === 5) {
+    const catX = 272 + Math.round(Math.sin(t) * 5);
+    box(catX, 28, 16, 12, ink);
+    box(catX, 25, 4, 5, ink);
+    box(catX + 12, 25, 4, 5, ink);
+    box(catX + 3, 32, 3, 2, gold);
+    box(catX + 10, 32, 3, 2, gold);
+    box(catX + 2, 39, 12, 2, mint);
+    label(catX + 9, 19, "Miau!", gold);
+  }
   box(214, 8, 52, 40, ink);
   box(220, 3, 40, 8, ink);
   for (let i = 0; i < 6; i++)
@@ -237,8 +447,9 @@ function arena(t: number) {
 let last = performance.now();
 function draw(now: number) {
   const t = now / 1000;
+  const previousFloor = s.floor;
   const held = (a: string) => Number(keys.has(a) || taps.has(a));
-  if (!paused)
+  if (!paused && !sheet.open)
     tick(
       s,
       Math.min(0.05, (now - last) / 1000),
@@ -248,8 +459,37 @@ function draw(now: number) {
       held("e") > 0,
     );
   taps.clear();
+  if (previousFloor !== s.floor) clearInput();
   last = now;
   arena(t);
+  for (const w of s.warnings) {
+    c.beginPath();
+    c.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+    c.fillStyle = "#fe193958";
+    c.fill();
+    c.strokeStyle = "#ff7575";
+    c.lineWidth = 2;
+    c.stroke();
+    c.beginPath();
+    c.arc(w.x, w.y, w.radius * (1 - w.time), 0, Math.PI * 2);
+    c.stroke();
+  }
+  for (const drop of s.drops) {
+    const [icon, color] = {
+      Sepatu: ["»", "#99ebff"],
+      Cincin: ["○", "#f1a1ff"],
+      Ramuan: ["+", "#ff709c"],
+      Pedang: ["†", gold],
+      Zirah: ["◆", mint],
+      Kristal: ["✦", "#dc9aff"],
+    }[drop.item];
+    const y = drop.y + 2 * Math.sin(t * 4);
+    glow(drop.x, y, 17, color + "99");
+    box(drop.x - 6, y - 7, 13, 13, color);
+    box(drop.x - 5, y - 6, 11, 11, ink);
+    label(drop.x, y + 3, icon, color);
+  }
+
   if (s.nova > 4.6) {
     c.beginPath();
     c.arc(s.hero.x, s.hero.y, (95 * (5 - s.nova)) / 0.4, 0, Math.PI * 2);
@@ -265,7 +505,12 @@ function draw(now: number) {
       box(e.x - 9, e.y - 34, 18, 5, gold);
       for (const offset of [-9, -1, 7]) box(e.x + offset, e.y - 38, 3, 6, gold);
     }
-    sprite(ghost, e.x, e.y - 4 + Math.sin(t * 4 + e.x) * 2, e.flash > 0);
+    sprite(
+      forms[e.kind],
+      e.x,
+      e.y - 4 + Math.sin(t * 4 + e.x) * 2,
+      e.flash > 0,
+    );
     box(e.x - 10, e.y - (e.boss ? 43 : 35), 20, 2, ink);
     box(
       e.x - 10,
@@ -283,17 +528,46 @@ function draw(now: number) {
   c.translate(x, y - 9);
   const angle = s.cool > 0.15 ? (0.43 - s.cool) * 23 : 0.7;
   c.rotate(angle * s.face);
-  box(-2, -33, 4, 21, mint);
-  box(-1, -34, 2, 19, "white");
-  box(-6, -14, 12, 3, gold);
+  if (s.weapon === 1) {
+    box(-1, -52, 3, 52, gold);
+    box(-3, -54, 7, 9, mint);
+  } else if (s.weapon === 2) {
+    box(-2, -35, 4, 35, gold);
+    glow(0, -35, 13, "#e980ffcc");
+    box(-4, -39, 8, 8, "#ffa8ff");
+  } else {
+    box(-2, -33, 4, 21, mint);
+    box(-1, -34, 2, 19, "white");
+    box(-6, -14, 12, 3, gold);
+  }
   if (s.cool > 0.15) {
     c.beginPath();
-    c.arc(0, 0, 35, -Math.PI / 2 - s.face * 2.5, -Math.PI / 2, s.face < 0);
+    c.arc(
+      0,
+      0,
+      s.weapon === 1 ? 54 : 35,
+      -Math.PI / 2 - s.face * 2.5,
+      -Math.PI / 2,
+      s.face < 0,
+    );
     c.strokeStyle = mint;
     c.lineWidth = 4;
     c.stroke();
   }
   c.restore();
+  for (const f of s.effects)
+    label(
+      Math.max(32, Math.min(448, f.x)),
+      Math.max(12, f.y - 28 - (0.85 - f.time) * 32),
+      f.text,
+      f.color,
+    );
+  const boss = s.enemies.find((e) => e.boss);
+  if (boss) {
+    box(170, 4, 140, 16, ink);
+    box(170, 18, (140 * boss.hp) / boss.maxHp, 3, "#ff5269");
+    label(240, 15, boss.name + "  " + boss.hp + "/" + boss.maxHp, gold);
+  }
   if (!s.hp || paused) {
     box(0, 0, 480, 270, "#0b071ccc");
     c.fillStyle = gold;
@@ -304,8 +578,12 @@ function draw(now: number) {
   el("nova").textContent = s.nova ? Math.ceil(s.nova) + " dtk" : "Nova";
   el("xp").textContent =
     "Lv " + (1 + Math.floor(s.xp / 100)) + " · " + (s.xp % 100) + "/100 XP";
-  el("hp").textContent = "♥ " + s.hp + " / 100";
-  el("floor").textContent = "LANTAI " + s.floor;
+  const a = stats(s);
+  el("skills").textContent = a.points ? "Skill +" + a.points : "Status";
+  el("skills").classList.toggle("ready", a.points > 0);
+  el("hp").style.setProperty("--life", (s.hp / a.max) * 100 + "%");
+  el("hp").textContent = "♥ " + s.hp + "/" + a.max;
+  el("floor").textContent = "LANTAI " + s.floor + " · " + s.zone.name;
   el("status").textContent = s.enemies.length
     ? "☠ " +
       s.enemies.length +

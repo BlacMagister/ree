@@ -18,7 +18,7 @@
       user-select: none;
     }
     main {
-      width: min(94vw, 140vh, 1100px);
+      width: min(94vw, max(50vh, (100dvh - 290px) * 1.77), 1100px);
     }
     header,
     footer {
@@ -160,7 +160,7 @@
     }
     @media (orientation: landscape) and (max-height: 580px) {
       main {
-        width: min(100vw - 290px, (100dvh - 86px) * 1.77);
+        width: min(100vw - 290px, (100dvh - 105px) * 1.77);
       }
       nav {
         position: fixed;
@@ -188,6 +188,95 @@
         margin: 4px 0;
       }
     }
+
+    dialog {
+      background: #19162c;
+      color: #ffe6b4;
+      border: 1px solid #bc9967;
+      border-radius: 16px;
+      width: min(380px, 94vw);
+      padding: 20px;
+      font: 14px/1.5 monospace;
+    }
+    dialog::backdrop {
+      background: #090617cc;
+    }
+    dialog h2 {
+      margin: 0;
+      font: bold 22px Georgia;
+    }
+    dialog button {
+      display: block;
+      width: 100%;
+      margin-top: 8px;
+      text-align: left;
+      border-radius: 8px;
+    }
+    dialog button:disabled {
+      opacity: 0.55;
+    }
+    #close {
+      text-align: center;
+      background: #743147;
+    }
+    #skills {
+      border-radius: 7px;
+      color: #8affe1;
+    }
+    #skills.ready {
+      background: #ffda84;
+      color: #251629;
+    }
+    #hp {
+      padding-bottom: 4px;
+      border-bottom: 3px solid transparent;
+      background: linear-gradient(#ff586f, #ff586f) left bottom/var(--life) 3px
+        no-repeat;
+    }
+    @media (max-width: 960px), (max-height: 680px) {
+      small {
+        display: none;
+      }
+    }
+    @media (max-width: 480px), (max-height: 580px) {
+      footer {
+        font-size: 11px;
+        gap: 3px;
+      }
+      footer button {
+        padding: 9px 5px;
+      }
+      header {
+        font-size: 11px;
+      }
+      h1 {
+        font-size: 16px;
+      }
+    }
+    #forge {
+      color: #ffd486;
+      font-weight: bold;
+    }
+    #loadout {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    #loadout button {
+      text-align: center;
+      padding: 9px 1px;
+    }
+    #loadout .selected {
+      background: #8af1cf;
+      color: #161322;
+    }
+    summary {
+      cursor: pointer;
+      color: #8af1cf;
+    }
+    #sheet p {
+      margin: 8px 0;
+    }
   </style>
   <main>
     <header>
@@ -198,7 +287,7 @@
     <footer>
       <strong id="hp"></strong><b id="xp"></b
       ><small>WASD / Panah · Spasi tebas · E nova</small
-      ><button id="pause">Jeda</button>
+      ><button id="skills">Status</button><button id="pause">Jeda</button>
     </footer>
     <nav aria-label="Kontrol game">
       <div id="pad">
@@ -213,5 +302,26 @@
       </div>
     </nav>
   </main>
+  <dialog id="sheet">
+    <h2>Status &amp; skill</h2>
+    <p id="values"></p>
+    <div id="forge"></div>
+    <div id="loadout">
+      <button>Pedang</button><button>Tombak</button><button>Tongkat</button>
+    </div>
+    <details>
+      <summary>Daftar tingkat &amp; petunjuk</summary>
+      <p id="journal"></p>
+    </details>
+    <p id="loot"></p>
+    <strong id="points"></strong>
+    <button data-up="blade"></button><button data-up="nova"></button
+    ><button data-up="vitality"></button>
+    <p>
+      Ambil item dengan mendekat. Sisa item otomatis diambil saat naik. Hindari
+      lingkaran merah dan genangan yang memperlambat gerak.
+    </p>
+    <button id="close">Kembali</button>
+  </dialog>
   <script type="module" src="/src/main.ts"></script>
 </html>
