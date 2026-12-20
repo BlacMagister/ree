@@ -40,3 +40,9 @@ Tekan Shift atau tombol Dash sambil mengarahkan gerak untuk menghindar. Tanpa ar
 Target HP saat memasuki lantai memakai daya tebas dasar Pedang, termasuk level, skill dan perlengkapan. Musuh biasa memerlukan 2–4 tebasan dan boss 18–22 sebelum bonus. Kombo berakhir setelah 2,5 detik tanpa hit, memberikan hingga 25% bonus damage dan 5 XP per kill. Kritis memiliki peluang 10% dan pengali 2×.
 
 Tombol suara di Tas mengatur musik zona dan efek. Pengaturan pengurangan gerak perangkat menonaktifkan guncangan serta pecahan. Progres memakai benteng-senja.run.v2. Simpanan v1 tidak dimuat dan tidak dihapus.
+
+## V1 · Render dan gambar uji
+
+Latar statis disimpan untuk satu lantai aktif. Atlas karakter, senjata, huruf bitmap dan cahaya dibuat lokal dari data teks. Partikel memakai 96 slot. Kanvas tetap 480×270 dan memakai kelipatan piksel utuh pada ukuran layar yang memadai. Pada layar kecil, arena menyesuaikan ruang yang tersedia.
+
+Untuk menjalankan `npm run shots`, siapkan Node.js 24, `npm ci`, Python 3 dengan paket Playwright dan Chromium (`python3 -m pip install playwright`, lalu `python3 -m playwright install chromium` bila Chromium sistem tidak tersedia). Skrip memuat build lokal dengan profil browser sementara, memblokir permintaan luar, dan menulis hasil ke [screenshots](screenshots/). Data uji tidak memengaruhi progres pemain. Penghitung operasi kanvas selama 12 frame dipakai untuk membandingkan cache, bukan mengukur FPS perangkat.
