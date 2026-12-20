@@ -1,8 +1,103 @@
 <!doctype html>
 <html lang="id">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dungeon Tower</title>
-<style>body{margin:0;background:#100f21}canvas{display:block}</style>
-<body><script type="module" src="/src/main.ts"></script></body>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dungeon Tower · Benteng Senja</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse, #27203c, #090812 75%);
+      color: #ffe3ac;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      font: bold 14px monospace;
+      user-select: none;
+    }
+    main {
+      width: min(94vw, 140vh, 1100px);
+    }
+    header,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font: bold clamp(19px, 3vw, 34px) Georgia;
+      letter-spacing: 0.08em;
+      margin: 0;
+    }
+    header {
+      margin-bottom: 16px;
+    }
+    span {
+      color: #81f5da;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      image-rendering: pixelated;
+      box-shadow: 0 16px 60px #0008;
+      outline: 1px solid #816048;
+    }
+    footer {
+      margin-top: 18px;
+      color: #c1b5d8;
+      font-size: clamp(10px, 1.5vw, 14px);
+    }
+    button {
+      background: #302443;
+      color: #ffe3ac;
+      border: 1px solid #866750;
+      font: inherit;
+      padding: 10px;
+      cursor: pointer;
+      touch-action: none;
+    }
+    nav {
+      display: none;
+    }
+    @media (pointer: coarse) {
+      nav {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 15px;
+      }
+      button {
+        min-width: 44px;
+        min-height: 50px;
+      }
+      small {
+        display: none;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>Dungeon Tower</h1>
+      <b id="floor"></b><span id="status"></span>
+    </header>
+    <canvas width="480" height="270" aria-label="Arena Benteng Senja"></canvas>
+    <footer>
+      <strong id="hp"></strong
+      ><small>WASD / Panah · Bergerak &nbsp; Spasi · Tebas</small
+      ><button id="pause">Jeda</button>
+    </footer>
+    <nav>
+      <div>
+        <button data-key="arrowleft">◀</button
+        ><button data-key="arrowup">▲</button
+        ><button data-key="arrowdown">▼</button
+        ><button data-key="arrowright">▶</button>
+      </div>
+      <button data-key=" ">Tebas</button>
+    </nav>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
 </html>

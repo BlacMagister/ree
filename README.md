@@ -1,6 +1,6 @@
 # ree · Dungeon Tower
 
-Prototipe menara 3D dengan Three.js dan TypeScript. Seret untuk memutar kamera dan gunakan roda mouse untuk memperbesar tampilan.
+Game arena pixel art. Gunakan WASD atau tombol panah untuk bergerak dan tahan Spasi untuk menyerang. Kalahkan semua penjaga lalu naik tangga di tengah atas untuk memulihkan 25 HP. Tekan P untuk jeda atau R setelah kalah. Tombol layar tersedia di perangkat sentuh.
 
 Gunakan Node.js 24 dan jalankan `npm ci`, lalu `npm run dev`. Buka alamat lokal yang ditampilkan Vite.
 
