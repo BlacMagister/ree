@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { level, tick, stats, upgrade, drink } from "./game";
+import { expectedDamage, level, tick, stats, upgrade, drink } from "./game";
 test("guards wait for input and eventually kill an idle hero", () => {
   const s = level();
   tick(s, 0.05, 0, 0, false);
@@ -26,9 +26,9 @@ test("nova hits once per cooldown and carries XP to the next floor", () => {
   expect(s.enemies[0].boss).toBe(true);
   s.enemies = s.enemies.slice(0, 1);
   Object.assign(s.enemies[0], { x: 250, y: 185 });
-  tick(s, 0.02, 0, 0, false, true);
-  tick(s, 0.02, 0, 0, false, true);
-  expect(s.enemies[0].hp).toBe(7);
+  tick(s, 0.02, 0, 0, false, true, false, () => 0.9);
+  tick(s, 0.02, 0, 0, false, true, false, () => 0.9);
+  expect(s.enemies[0].hp).toBe(s.enemies[0].maxHp - 4);
   s.hero.y = 58;
   s.enemies[0].y = 58;
   s.enemies[0].hp = 1;
@@ -80,7 +80,7 @@ test("boss patterns differ and victory clears pending hits", () => {
     expect(s.warnings.length).toBe(index === 1 ? 3 : 1);
     expect(s.warnings[0].radius).toBe([34, 23, 51][index]);
     Object.assign(boss, { ...s.hero, hp: 1 });
-    tick(s, 0.02, 0, 0, false, true);
+    tick(s, 0.02, 0, 0, false, true, false, () => 0.9);
     expect(s.warnings).toHaveLength(0);
   }
 });
@@ -163,4 +163,61 @@ test("full HP keeps potions and a low HP hit uses only one", () => {
   tick(s, 0.02, 0, 0, false);
   tick(s, 0.02, 0, 0, false);
   expect([s.hp, s.bag.Ramuan]).toEqual([50, 3]);
+});
+test("base attacks stay within hit budgets across floors", () => {
+  for (let f = 1; f <= 100; f++)
+    for (const e of level(f).enemies) {
+      const hits = Math.ceil(e.maxHp / expectedDamage(f));
+      expect(hits).toBeGreaterThanOrEqual(e.boss ? 15 : 2);
+      expect(hits).toBeLessThanOrEqual(e.boss ? 25 : 4);
+    }
+});
+test("dash evades hits for 200ms and cannot repeat before recharge", () => {
+  const s = level();
+  s.enemies = [];
+  for (let i = 0; i < 6; i++) {
+    s.warnings.push({ ...s.hero, hit: 10, radius: 60, time: 0.01 });
+    tick(s, 0.05, 1, 0, false, false, true);
+    if (i < 4) expect(s.hp).toBe(100);
+  }
+  expect(s.hp).toBe(90);
+  expect(s.charges).toBe(0);
+  for (let i = 0; i < 24; i++) tick(s, 0.05, 0, 0, false);
+  expect(s.charges).toBe(1);
+});
+test("injected crit doubles damage and combo expires after inactivity", () => {
+  const s = level();
+  s.enemies = s.enemies.slice(0, 1);
+  const e = s.enemies[0];
+  Object.assign(e, s.hero);
+  tick(s, 0.02, 0, 0, true, false, false, () => 0);
+  expect(e.hp).toBe(1);
+  expect(s.combo).toBe(1);
+  for (let i = 0; i < 51; i++) tick(s, 0.05, 0, 0, false);
+  expect(s.combo).toBe(0);
+});
+test("first input activates dash and idle frames leave guards untouched", () => {
+  const s = level();
+  const original = structuredClone(s.enemies);
+  for (let i = 0; i < 60; i++) tick(s, 1 / 60, 0, 0, false);
+  expect(s.enemies).toEqual(original);
+  tick(s, 0.05, 0, -1, false, false, true);
+  expect(s.hero.y).toBeLessThan(185);
+  expect(s.dash).toBe(0.2);
+});
+test("entry power includes skill and equipment without inflating hit budgets", () => {
+  for (let floor = 1; floor < 35; floor++) {
+    const s = level(floor);
+    s.enemies = [];
+    s.hero = { x: 240, y: 58 };
+    s.xp = floor * 140;
+    s.ranks.blade = floor;
+    s.bag.Pedang = floor;
+    tick(s, 0.02, 0, -1, false, false, false, () => 0.5);
+    for (const e of s.enemies) {
+      const count = Math.ceil(e.hp / stats(s).attack);
+      expect(count).toBeGreaterThanOrEqual(e.boss ? 15 : 2);
+      expect(count).toBeLessThanOrEqual(e.boss ? 25 : 4);
+    }
+  }
 });

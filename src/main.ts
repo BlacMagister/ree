@@ -1,5 +1,5 @@
 import { menu } from "./menu";
-import { tone } from "./sound";
+import { tone, music } from "./sound";
 import { art, icon } from "./icons";
 import { load, save } from "./save";
 import { level, tick, stats, drink } from "./game";
@@ -123,7 +123,7 @@ function direction(e: PointerEvent) {
   if (Math.abs(y) > 0.42 * Math.abs(x)) result.push(y > 0 ? "s" : "w");
   return result;
 }
-for (const control of [pad, el("attack"), el("nova")]) {
+for (const control of [pad, el("attack"), el("nova"), el("dash")]) {
   control.oncontextmenu = (e) => e.preventDefault();
   control.onpointerdown = (e) => {
     if (paused || !s.hp || e.button !== 0) return;
@@ -248,7 +248,7 @@ const forms = [
 ];
 function label(x: number, y: number, text: string, color: string) {
   c.save();
-  c.font = "bold 10px monospace";
+  c.font = text.endsWith("!") ? "bold 15px monospace" : "bold 10px monospace";
   c.textAlign = "center";
   c.lineWidth = 3;
   c.strokeStyle = ink;
@@ -422,11 +422,26 @@ function arena(t: number) {
       box(x - 1, y - 6, 3, 7, "#fffbd2");
     }
 }
-let last = performance.now();
+let last = performance.now(),
+  stopUntil = 0,
+  shakeUntil = 0;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let fragments: {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  born: number;
+}[] = [];
+
 function draw(now: number) {
   const t = now / 1000;
   const previousFloor = s.floor;
   const playing = s.active && s.hp && !paused && !sheet.open;
+  const before = s.enemies;
+  const previousHurt = s.hurt;
+  const oldDash = s.dash;
+  const frozen = now < stopUntil;
   const oldCount = s.enemies.length;
   const oldLife = s.hp;
   const oldDrops = s.drops.length,
@@ -434,7 +449,7 @@ function draw(now: number) {
     oldNova = s.nova,
     oldSeals = s.seals;
   const held = (a: string) => Number(keys.has(a) || taps.has(a));
-  if (!paused && !sheet.open)
+  if (!paused && !sheet.open && !frozen)
     tick(
       s,
       Math.min(0.05, (now - last) / 1000),
@@ -442,8 +457,41 @@ function draw(now: number) {
       held("s") - held("w"),
       held(" ") > 0,
       held("e") > 0,
+      taps.has("shift"),
     );
-  taps.clear();
+  if (!frozen) taps.clear();
+  const defeated = before.filter((e) => e.hp <= 0);
+  if (
+    !frozen &&
+    playing &&
+    (defeated.length ||
+      s.hurt > previousHurt ||
+      before.some((e) => e.flash === 0.16))
+  ) {
+    stopUntil = now + 40;
+    shakeUntil = now + (defeated.length || s.hurt > previousHurt ? 135 : 65);
+    for (const e of defeated)
+      for (let i = 0; i < 12; i++) {
+        const angle = (i * Math.PI) / 6;
+        fragments.push({
+          x: e.x,
+          y: e.y - 10,
+          vx: Math.cos(angle) * (65 + i * 4),
+          vy: Math.sin(angle) * 90 - 55,
+          born: now,
+        });
+      }
+  }
+  music(s.floor - 1, Boolean(playing && s.hp));
+  if (oldLife && !s.hp) tone(392, 49, 1.2, "triangle");
+  else if (s.dash > oldDash) tone(680, 110, 0.16);
+  else if (defeated.length) tone(260, 70, 0.18, "triangle");
+  else if (
+    !frozen &&
+    playing &&
+    s.effects.some((f) => f.time === 0.85 && f.text.endsWith("!"))
+  )
+    tone(900, 1500, 0.18);
   if (previousFloor !== s.floor) clearInput();
   if (previousFloor !== s.floor || oldSeals !== s.seals) tone(392, 1046, 0.4);
   else if (oldLife > s.hp) tone(145, 43, 0.22, "triangle");
@@ -460,6 +508,15 @@ function draw(now: number) {
   )
     persist();
   last = now;
+  c.save();
+  if (!reduceMotion.matches && now < shakeUntil) {
+    box(0, 0, 480, 270, ink);
+    const strength = (shakeUntil - now) / 40;
+    c.translate(
+      Math.round(Math.cos(now) * strength),
+      Math.round(Math.sin(now * 0.74) * strength),
+    );
+  }
   arena(t);
   for (const w of s.warnings) {
     c.beginPath();
@@ -516,6 +573,9 @@ function draw(now: number) {
     );
   }
   const { x, y } = s.hero;
+  if (s.dash)
+    for (let i = 1; i <= 5; i++)
+      glow(x - i * s.dx * 7, y - 12 - i * s.dy * 7, 14, "#aa8cff66");
   glow(x, y - 10, 32, "#58ffe54d");
   box(x - 13, y, 26, 4, ink);
   sprite(knight, x, y, s.hurt > 0.64, s.face);
@@ -550,6 +610,19 @@ function draw(now: number) {
     c.stroke();
   }
   c.restore();
+  fragments = fragments.filter((f) => now - f.born < 460);
+  if (!reduceMotion.matches)
+    for (const [i, f] of fragments.entries()) {
+      const age = (now - f.born) / 1000;
+      box(
+        f.x + age * f.vx,
+        f.y + age * f.vy + 230 * age * age,
+        age > 0.26 ? 2 : 3,
+        2,
+        [gold, mint, "#ef6792"][i % 3],
+      );
+    }
+  c.restore();
   for (const f of s.effects)
     label(
       Math.max(32, Math.min(448, f.x)),
@@ -557,6 +630,12 @@ function draw(now: number) {
       f.text,
       f.color,
     );
+  if (s.effects.some((f) => f.text.endsWith("!") && f.time > 0.35))
+    label(51, 37, "KRITIS", gold);
+  if (s.combo) {
+    label(52, 19, "KOMBO ×" + s.combo, gold);
+    box(10, 24, (84 * s.chain) / 2.5, 2, mint);
+  }
   const boss = s.enemies.find((e) => e.boss);
   if (boss) {
     box(170, 4, 140, 16, ink);
@@ -599,6 +678,8 @@ function draw(now: number) {
     );
   }
   el("nova").style.setProperty("--charge", 100 - s.nova * 20 + "%");
+  el("dash").textContent = s.charges ? "Dash" : s.dashCD.toFixed(1);
+  el("dash").style.setProperty("--charge", 100 * (1 - s.dashCD / 1.2) + "%");
   el("timer").textContent = s.nova ? Math.ceil(s.nova) + " dtk" : "Nova";
   el("xp").textContent =
     "Lv " + (1 + Math.floor(s.xp / 100)) + " · " + (s.xp % 100) + "/100 XP";

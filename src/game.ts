@@ -1,111 +1,20 @@
 export type Point = { x: number; y: number };
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 export const gate = { x: 240, y: 57 };
-export const zones = [
-  {
-    name: "Benteng",
-    tiles: ["#34304e", "#383553", "#302e49", "#403958"],
-    accent: "#ac294c",
-    pools: [
-      [100, 150],
-      [380, 150],
-    ],
-  },
-  {
-    name: "Rawa",
-    tiles: ["#174343", "#245049", "#193d3e", "#265254"],
-    accent: "#37ae88",
-    pools: [
-      [130, 95],
-      [350, 205],
-      [200, 130],
-    ],
-  },
-  {
-    name: "Kaldera",
-    tiles: ["#582c38", "#572939", "#442434", "#633538"],
-    accent: "#ed652d",
-    pools: [
-      [100, 195],
-      [380, 195],
-      [240, 115],
-    ],
-  },
-  {
-    name: "Gletser",
-    tiles: ["#264268", "#315781", "#254e73", "#294569"],
-    accent: "#59cdef",
-    pools: [
-      [150, 185],
-      [330, 185],
-      [100, 100],
-      [380, 100],
-    ],
-  },
-  {
-    name: "Senja",
-    tiles: ["#683849", "#693845", "#703d47", "#804555"],
-    accent: "#ffb952",
-    pools: [
-      [70, 90],
-      [410, 90],
-      [160, 165],
-      [320, 165],
-    ],
-  },
-  {
-    name: "Astral",
-    tiles: ["#282053", "#242047", "#292254", "#352363"],
-    accent: "#b38dff",
-    pools: [
-      [120, 170],
-      [360, 170],
-      [240, 90],
-      [240, 225],
-    ],
-  },
-];
-export const tiers = [
-  "Bronze",
-  "Bronze+",
-  "Bronze++",
-  "Silver",
-  "Silver+",
-  "Silver++",
-  "Gold",
-  "Gold+",
-  "Gold++",
-  "Platinum",
-  "Platinum+",
-  "Platinum++",
-  "Diamond",
-  "Diamond+",
-  "Diamond++",
-  "Gerhana",
-  "Nebula",
-  "Void",
-  "Serafim",
-  "Takdir",
-];
-export const weapons = ["Pedang", "Tombak", "Tongkat"];
-const monsters = [
-  { name: "Arwah", speed: 1, life: 0, hit: 15 },
-  { name: "Kelelawar", speed: 1.42, life: -1, hit: 10 },
-  { name: "Golem", speed: 0.74, life: 2, hit: 22 },
-  { name: "Penyihir", speed: 1, life: 0, hit: 12 },
-  { name: "Raja Bara", speed: 1, life: 9, hit: 30 },
-  { name: "Ratu Es", speed: 1.22, life: 12, hit: 24 },
-  { name: "Titan", speed: 0.78, life: 20, hit: 36 },
-];
-export const items = [
-  "Ramuan",
-  "Pedang",
-  "Zirah",
-  "Cincin",
-  "Sepatu",
-  "Kristal",
-] as const;
-export type Item = (typeof items)[number];
+import { zones } from "./data/chapters";
+import { monsters as regular } from "./data/monsters";
+import { bosses } from "./data/bosses";
+import { items, type Item } from "./data/items";
+export { zones, items, type Item };
+export { tiers, weapons } from "./data/items";
+const monsters = [...regular, ...bosses];
+// Baseline for a new floor. Actual encounters use the carried build before crits.
+export function expectedDamage(floor: number) {
+  return Math.min(15, floor) + Math.floor((floor - 1) * 1.8);
+}
+export function health(kind: number, power: number) {
+  return power * monsters[kind].hits;
+}
 export function level(floor = 1, hp = 100, random = Math.random) {
   const enemies = Array.from({ length: Math.min(3 + floor, 10) }, (_, i) => {
     const angle = (i * 2 * Math.PI) / Math.min(3 + floor, 10) + random() * 0.4;
@@ -114,11 +23,7 @@ export function level(floor = 1, hp = 100, random = Math.random) {
       ? 4 + ((floor / 3 - 1) % 3)
       : (floor - 1 + i) % (floor === 1 ? 3 : 4);
     const m = monsters[kind];
-    const maxHp =
-      2 +
-      Math.floor(floor / 4) +
-      m.life +
-      Math.max(0, floor - 3) * (boss ? 5 : 2);
+    const maxHp = health(kind, expectedDamage(floor));
     return {
       ...m,
       kind,
@@ -150,6 +55,13 @@ export function level(floor = 1, hp = 100, random = Math.random) {
     nova: 0,
     cool: 0,
     hurt: 0,
+    combo: 0,
+    chain: 0,
+    dash: 0,
+    dashCD: 0,
+    dx: 0,
+    dy: 0,
+    charges: 1,
     face: 1,
     active: false,
     ranks: { blade: 0, nova: 0, vitality: 0 },
@@ -191,7 +103,7 @@ function note(s: State, p: Point, text: string, color: string) {
   s.effects.push({ x: p.x, y: p.y, text, color, time: 0.85 });
 }
 function hurt(s: State, hit: number) {
-  if (s.hurt || !s.hp) return;
+  if (s.hurt || s.dash > 0 || !s.hp) return;
   const amount = Math.min(s.hp, Math.max(1, hit - stats(s).armor));
   s.hp -= amount;
   s.hurt = 0.85;
@@ -216,17 +128,37 @@ export function tick(
   y: number,
   attack: boolean,
   skill = false,
+  dash = false,
+  random = Math.random,
 ) {
   if (!s.hp) return;
-  if (x || y || attack || skill) s.active = true;
+  if (x || y || attack || skill || dash) s.active = true;
   if (!s.active) return;
+  s.chain = Math.max(0, s.chain - dt);
+  if (!s.chain) s.combo = 0;
   const lifeBefore = s.hp,
     potionsBefore = s.bag.Ramuan;
   const p = s.hero;
   s.effects = s.effects.filter((f) => (f.time -= dt) > 0);
   const slow = s.zone.pools.some(([a, b]) => Math.hypot(p.x - a, p.y - b) < 24);
+  s.dash = s.dash <= dt + 1e-9 ? 0 : s.dash - dt;
+  s.dashCD = s.dashCD <= dt + 1e-9 ? 0 : s.dashCD - dt;
+  if (!s.dashCD) s.charges = 1;
+  if (dash && s.charges && !s.dash) {
+    s.charges--;
+    s.dash = 0.2;
+    s.dashCD = 1.2;
+    const len = Math.hypot(x, y);
+    s.dx = len ? x / len : s.face;
+    s.dy = len ? y / len : 0;
+  }
+  if (s.dash) {
+    x = s.dx;
+    y = s.dy;
+  }
   const step =
-    (dt * (stats(s).speed * (slow ? 0.62 : 1))) / Math.max(1, Math.hypot(x, y));
+    (dt * (s.dash ? 350 : stats(s).speed * (slow ? 0.62 : 1))) /
+    Math.max(1, Math.hypot(x, y));
   p.x = Math.max(35, Math.min(445, p.x + x * step));
   p.y = Math.max(58, Math.min(246, p.y + y * step));
   if (x) s.face = Math.sign(x);
@@ -247,17 +179,31 @@ export function tick(
   for (const e of s.enemies) {
     e.flash = Math.max(0, e.flash - dt);
     const d = distance(e, p);
-    const dealt = Math.min(
+    let dealt = Math.min(
       e.hp,
       (blast && d < 95 ? magic : 0) +
         (swing && d < stats(s).range ? damage : 0),
     );
     if (dealt) {
+      const crit = random() < 0.1;
+      s.chain = 2.5;
+      s.combo++;
+      dealt = Math.min(
+        e.hp,
+        Math.round(
+          dealt * (1 + Math.min(0.25, (s.combo - 1) * 0.025)) * (crit ? 2 : 1),
+        ),
+      );
       e.hp -= dealt;
       e.flash = 0.16;
-      note(s, e, String(dealt), "#ffe682");
+      note(
+        s,
+        e,
+        String(dealt) + (crit ? "!" : ""),
+        crit ? "#ffda62" : "#ffe682",
+      );
       if (!e.hp) {
-        s.xp += e.boss ? 60 : 10;
+        s.xp += (e.boss ? 60 : 10) + Math.min(5, Math.floor(s.combo / 4));
         if (e.loot) s.drops.push({ x: e.x, y: e.y, item: e.loot });
         continue;
       }
@@ -313,12 +259,19 @@ export function tick(
     s.hp <= stats(s).max * 0.35
   )
     drink(s);
-  if (exit)
-    Object.assign(s, level(s.floor + 1, Math.min(stats(s).max, s.hp + 25)), {
-      xp: s.xp,
-      weapon: s.weapon,
-      seals: s.seals,
-      bag: s.bag,
-      ranks: s.ranks,
-    });
+  if (exit) {
+    Object.assign(
+      s,
+      level(s.floor + 1, Math.min(stats(s).max, s.hp + 25), random),
+      {
+        xp: s.xp,
+        weapon: s.weapon,
+        seals: s.seals,
+        bag: s.bag,
+        ranks: s.ranks,
+      },
+    );
+    for (const e of s.enemies)
+      e.hp = e.maxHp = health(e.kind, stats({ ...s, weapon: 0 }).attack);
+  }
 }

@@ -32,3 +32,11 @@ Pilih Pedang (damage fisik), Tombak (jangkauan) atau Tongkat (Nova) di Tas. Keti
 Enam arena berotasi mulai Benteng, Rawa, Kaldera, Gletser, Senja hingga Astral.
 
 Permainan tersimpan otomatis di browser ini. Saat memuat ulang di tengah pertarungan, tekan **Lanjut**. Kalah atau mengonfirmasi mulai ulang dari Status menghapus progres permainan tersebut. Gunakan tombol suara di bawah panel untuk mengaktifkan atau mematikan efek audio.
+
+## F1 · Pertarungan
+
+Tekan Shift atau tombol Dash sambil mengarahkan gerak untuk menghindar. Tanpa arah, karakter melesat ke arah hadap. Invulnerabilitas berlangsung 0,2 detik dan Dash siap lagi setelah 1,2 detik.
+
+Target HP saat memasuki lantai memakai daya tebas dasar Pedang, termasuk level, skill dan perlengkapan. Musuh biasa memerlukan 2–4 tebasan dan boss 18–22 sebelum bonus. Kombo berakhir setelah 2,5 detik tanpa hit, memberikan hingga 25% bonus damage dan 5 XP per kill. Kritis memiliki peluang 10% dan pengali 2×.
+
+Tombol suara di Tas mengatur musik zona dan efek. Pengaturan pengurangan gerak perangkat menonaktifkan guncangan serta pecahan. Progres memakai benteng-senja.run.v2. Simpanan v1 tidak dimuat dan tidak dihapus.

@@ -613,6 +613,41 @@
         padding: 0 4px;
       }
     }
+    .actions {
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 5px;
+    }
+    #attack {
+      grid-row: 1/3;
+      grid-column: 2;
+    }
+    #dash {
+      background: conic-gradient(#514283 var(--charge, 100%), #191b31 0);
+      border-color: #b69aff;
+      color: white;
+    }
+    #dash.down {
+      background: #805cc9;
+    }
+    @media (max-width: 380px) {
+      #dash,
+      #nova {
+        width: 60px;
+        height: 60px;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 580px) {
+      .actions {
+        display: flex;
+        flex-direction: column;
+      }
+      #dash,
+      #nova {
+        width: 60px;
+        height: 60px;
+      }
+    }
   </style>
   <main>
     <header>
@@ -622,7 +657,7 @@
     <canvas width="480" height="270" aria-label="Arena Benteng Senja"></canvas>
     <footer>
       <strong id="hp"></strong><b id="xp"></b
-      ><small>WASD / Panah · Spasi tebas · E nova</small
+      ><small>WASD / Panah · Spasi tebas · E Nova · Shift Dash</small
       ><button id="skills" aria-label="Inventori, status dan skill">Tas</button
       ><button id="pause">Jeda</button>
     </footer>
@@ -641,6 +676,7 @@
         ><button data-key="s" aria-label="Bawah">▼</button>
       </div>
       <div class="actions">
+        <button id="dash" data-key="shift" aria-label="Dash">Dash</button>
         <button id="nova" data-key="e" aria-label="Nova">Nova</button
         ><button id="attack" data-key=" ">Tebas</button>
       </div>

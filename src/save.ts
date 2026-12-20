@@ -1,6 +1,6 @@
 import { items, level, stats, type State } from "./game";
 
-export const saveKey = "benteng-senja.run.v1";
+export const saveKey = "benteng-senja.run.v2";
 const natural = (v: number) => Number.isSafeInteger(v) && v >= 0;
 const point = (p: { x: number; y: number }) =>
   Number.isFinite(p.x) && Number.isFinite(p.y);
@@ -10,6 +10,18 @@ export function restore(raw: string | null): State | null {
   try {
     const s: State = JSON.parse(raw);
     if (
+      typeof s.active !== "boolean" ||
+      typeof s.found !== "boolean" ||
+      s.dash < 0 ||
+      s.dash > 0.2 ||
+      s.dashCD < 0 ||
+      s.dashCD > 1.2 ||
+      Math.hypot(s.dx, s.dy) > 1.00001 ||
+      ![0, 1].includes(s.charges) ||
+      s.chain < 0 ||
+      s.chain > 2.5 ||
+      !natural(s.combo) ||
+      !Number.isFinite(s.chain) ||
       !natural(s.floor) ||
       !s.floor ||
       !natural(s.hp) ||
@@ -26,7 +38,9 @@ export function restore(raw: string | null): State | null {
       ].every(natural) ||
       s.weapon > 2 ||
       s.seals > 5 ||
-      ![s.nova, s.cool, s.hurt].every(Number.isFinite) ||
+      ![s.nova, s.cool, s.hurt, s.dash, s.dashCD, s.dx, s.dy, s.charges].every(
+        Number.isFinite,
+      ) ||
       ![1, -1].includes(s.face) ||
       stats(s).points < 0 ||
       s.hp > stats(s).max
@@ -46,7 +60,12 @@ export function restore(raw: string | null): State | null {
       ) ||
       !s.drops.every((d) => point(d) && items.includes(d.item)) ||
       !s.warnings.every(
-        (w) => point(w) && [w.radius, w.time, w.hit].every(Number.isFinite),
+        (w) =>
+          point(w) &&
+          w.radius > 0 &&
+          w.time > 0 &&
+          w.time <= 1 &&
+          [w.radius, w.time, w.hit].every(Number.isFinite),
       )
     )
       return null;

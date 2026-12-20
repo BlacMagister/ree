@@ -22,3 +22,21 @@ test("unreadable, dead or invalid runs cannot resume", () => {
   ])
     expect(restore(bad)).toBeNull();
 });
+test("dash and combo fields round-trip and out of range values are rejected", () => {
+  const s = level();
+  s.dash = 0.15;
+  s.dashCD = 1.15;
+  s.dx = 1;
+  s.charges = 0;
+  s.combo = 4;
+  s.chain = 1.5;
+  expect(restore(JSON.stringify(s))).toEqual(s);
+  for (const bad of [
+    { dash: 2 },
+    { chain: 9 },
+    { charges: -1 },
+    { combo: -1 },
+    { dx: 2 },
+  ])
+    expect(restore(JSON.stringify({ ...s, ...bad }))).toBeNull();
+});
