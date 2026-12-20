@@ -3,9 +3,35 @@ const c = document.querySelector("canvas")!.getContext("2d")!;
 const el = (id: string) => document.getElementById(id)!;
 const s = level();
 const keys = new Set<string>();
+const keyboard = new Set<string>();
+const fingers = new Map<number, string[]>();
+const buttons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>("[data-key]"),
+);
+const pad = el("pad");
+const aliases: Record<string, string> = {
+  arrowup: "w",
+  arrowdown: "s",
+  arrowleft: "a",
+  arrowright: "d",
+};
+const taps = new Set<string>();
+function sync() {
+  keys.clear();
+  for (const key of keyboard) keys.add(aliases[key] ?? key);
+  for (const directions of fingers.values())
+    for (const key of directions) keys.add(key);
+  for (const b of buttons) b.classList.toggle("down", keys.has(b.dataset.key!));
+}
+function clearInput() {
+  keyboard.clear();
+  fingers.clear();
+  taps.clear();
+  sync();
+}
 let paused = false;
 function toggle() {
-  keys.clear();
+  clearInput();
   if (!s.hp) {
     Object.assign(s, level());
     paused = false;
@@ -18,21 +44,62 @@ el("pause").onclick = () => {
 onkeydown = (e) => {
   const k = e.key.toLowerCase();
   if (k === " " || k.startsWith("arrow")) e.preventDefault();
-  if (!e.repeat && (k === "p" || (!s.hp && k === "r"))) toggle();
-  else keys.add(k);
+  if (e.repeat) return;
+  if (k === "p" || (!s.hp && k === "r")) return toggle();
+  if (paused || !s.hp) return;
+  keyboard.add(k);
+  taps.add(aliases[k] ?? k);
+  sync();
 };
-onkeyup = (e) => keys.delete(e.key.toLowerCase());
-onblur = () => {
-  keys.clear();
+onkeyup = (e) => {
+  keyboard.delete(e.key.toLowerCase());
+  sync();
+};
+function suspend() {
+  clearInput();
   if (s.active && s.hp) paused = true;
-};
-document.querySelectorAll<HTMLButtonElement>("[data-key]").forEach((b) => {
-  b.onpointerdown = (e) => {
-    b.setPointerCapture(e.pointerId);
-    keys.add(b.dataset.key!);
-  };
-  b.onlostpointercapture = () => keys.delete(b.dataset.key!);
+}
+onblur = suspend;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) suspend();
 });
+function direction(e: PointerEvent) {
+  const r = pad.getBoundingClientRect();
+  const x = e.clientX - r.left - r.width / 2,
+    y = e.clientY - r.top - r.height / 2;
+  const result: string[] = [];
+  if (Math.hypot(x, y) < 12) return result;
+  if (Math.abs(x) > 0.42 * Math.abs(y)) result.push(x > 0 ? "d" : "a");
+  if (Math.abs(y) > 0.42 * Math.abs(x)) result.push(y > 0 ? "s" : "w");
+  return result;
+}
+for (const control of [pad, el("attack"), el("nova")]) {
+  control.oncontextmenu = (e) => e.preventDefault();
+  control.onpointerdown = (e) => {
+    if (paused || !s.hp || e.button !== 0) return;
+    e.preventDefault();
+    control.setPointerCapture(e.pointerId);
+    const values = control === pad ? direction(e) : [control.dataset.key!];
+    fingers.set(e.pointerId, values);
+    values.forEach((k) => taps.add(k));
+    sync();
+  };
+  control.onpointermove = (e) => {
+    if (control === pad && fingers.has(e.pointerId)) {
+      fingers.set(e.pointerId, direction(e));
+      sync();
+    }
+  };
+  const release = (e: PointerEvent) => {
+    fingers.delete(e.pointerId);
+    sync();
+  };
+  control.onpointerup = control.onlostpointercapture = release;
+  control.onpointercancel = (e) => {
+    fingers.get(e.pointerId)?.forEach((k) => taps.delete(k));
+    release(e);
+  };
+}
 function box(x: number, y: number, w: number, h: number, color: string) {
   c.fillStyle = color;
   c.fillRect(Math.round(x), Math.round(y), w, h);
@@ -170,25 +237,40 @@ function arena(t: number) {
 let last = performance.now();
 function draw(now: number) {
   const t = now / 1000;
-  const held = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
+  const held = (a: string) => Number(keys.has(a) || taps.has(a));
   if (!paused)
     tick(
       s,
       Math.min(0.05, (now - last) / 1000),
-      held("d", "arrowright") - held("a", "arrowleft"),
-      held("s", "arrowdown") - held("w", "arrowup"),
-      keys.has(" "),
+      held("d") - held("a"),
+      held("s") - held("w"),
+      held(" ") > 0,
+      held("e") > 0,
     );
+  taps.clear();
   last = now;
   arena(t);
+  if (s.nova > 4.6) {
+    c.beginPath();
+    c.arc(s.hero.x, s.hero.y, (95 * (5 - s.nova)) / 0.4, 0, Math.PI * 2);
+    c.lineWidth = 4;
+    c.strokeStyle = mint;
+    c.stroke();
+  }
+
   for (const e of s.enemies) {
     box(e.x - 11, e.y, 22, 4, "#18152c");
+    if (e.boss) {
+      glow(e.x, e.y - 14, 36, "#ff344889");
+      box(e.x - 9, e.y - 34, 18, 5, gold);
+      for (const offset of [-9, -1, 7]) box(e.x + offset, e.y - 38, 3, 6, gold);
+    }
     sprite(ghost, e.x, e.y - 4 + Math.sin(t * 4 + e.x) * 2, e.flash > 0);
-    box(e.x - 10, e.y - 35, 20, 2, ink);
+    box(e.x - 10, e.y - (e.boss ? 43 : 35), 20, 2, ink);
     box(
       e.x - 10,
-      e.y - 35,
-      (20 * e.hp) / (2 + Math.floor(s.floor / 4)),
+      e.y - (e.boss ? 43 : 35),
+      (20 * e.hp) / e.maxHp,
       2,
       "#ff527a",
     );
@@ -219,10 +301,15 @@ function draw(now: number) {
     c.font = "bold 22px Georgia";
     c.fillText(paused ? "Jeda" : "Kamu gugur", 240, 135);
   }
+  el("nova").textContent = s.nova ? Math.ceil(s.nova) + " dtk" : "Nova";
+  el("xp").textContent =
+    "Lv " + (1 + Math.floor(s.xp / 100)) + " · " + (s.xp % 100) + "/100 XP";
   el("hp").textContent = "♥ " + s.hp + " / 100";
   el("floor").textContent = "LANTAI " + s.floor;
   el("status").textContent = s.enemies.length
-    ? "☠ " + s.enemies.length + " penjaga"
+    ? "☠ " +
+      s.enemies.length +
+      (s.enemies.some((e) => e.boss) ? " · Boss" : " penjaga")
     : "↑ Naik tangga";
   el("pause").textContent = !s.hp ? "Main lagi" : paused ? "Lanjut" : "Jeda";
   requestAnimationFrame(draw);

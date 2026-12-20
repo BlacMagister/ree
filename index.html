@@ -60,21 +60,132 @@
       cursor: pointer;
       touch-action: none;
     }
+
     nav {
-      display: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 12px auto 0;
+      max-width: 640px;
+      touch-action: none;
+      -webkit-touch-callout: none;
     }
-    @media (pointer: coarse) {
-      nav {
-        display: flex;
-        justify-content: space-between;
-        margin-top: 15px;
-      }
-      button {
-        min-width: 44px;
-        min-height: 50px;
-      }
+    #pad {
+      width: 150px;
+      height: 150px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      background: #171429;
+      border-radius: 50%;
+      touch-action: none;
+    }
+    #pad button {
+      border-radius: 14px;
+      font-size: 20px;
+      padding: 0;
+    }
+    #pad button:first-child {
+      grid-column: 2;
+    }
+    #pad button:nth-child(2) {
+      grid-area: 2/1;
+    }
+    #pad button:nth-child(3) {
+      grid-area: 2/3;
+    }
+    #pad button:last-child {
+      grid-area: 3/2;
+    }
+    .actions {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+    }
+    .actions button {
+      border-radius: 50%;
+      width: 68px;
+      height: 68px;
+      padding: 0;
+    }
+    #attack {
+      width: 84px;
+      height: 84px;
+      background: #882944;
+      border: 2px solid #ffa472;
+      color: white;
+    }
+    nav button.down,
+    #attack.down {
+      background: #ffcd81;
+      color: #25172c;
+      transform: scale(0.93);
+    }
+    #nova {
+      color: #83ffe0;
+      border-color: #65d6cf;
+    }
+    #nova.down {
+      color: #151024;
+    }
+    #hp {
+      color: #ff8296;
+    }
+    @media (max-width: 720px), (any-pointer: coarse) {
       small {
         display: none;
+      }
+      header {
+        margin-bottom: 9px;
+      }
+      footer {
+        margin-top: 8px;
+      }
+      body {
+        font-size: 12px;
+      }
+    }
+    @media (max-width: 345px) {
+      #pad {
+        width: 132px;
+        height: 132px;
+      }
+      .actions {
+        gap: 3px;
+      }
+      #attack {
+        width: 72px;
+        height: 72px;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 580px) {
+      main {
+        width: min(100vw - 290px, (100dvh - 86px) * 1.77);
+      }
+      nav {
+        position: fixed;
+        inset: auto 6px 8px;
+        max-width: none;
+        pointer-events: none;
+      }
+      #pad,
+      .actions {
+        pointer-events: auto;
+      }
+      #pad {
+        width: 132px;
+        height: 132px;
+      }
+      .actions {
+        flex-direction: column;
+      }
+      small,
+      h1 {
+        display: none;
+      }
+      header,
+      footer {
+        margin: 4px 0;
       }
     }
   </style>
@@ -85,18 +196,21 @@
     </header>
     <canvas width="480" height="270" aria-label="Arena Benteng Senja"></canvas>
     <footer>
-      <strong id="hp"></strong
-      ><small>WASD / Panah · Bergerak &nbsp; Spasi · Tebas</small
+      <strong id="hp"></strong><b id="xp"></b
+      ><small>WASD / Panah · Spasi tebas · E nova</small
       ><button id="pause">Jeda</button>
     </footer>
-    <nav>
-      <div>
-        <button data-key="arrowleft">◀</button
-        ><button data-key="arrowup">▲</button
-        ><button data-key="arrowdown">▼</button
-        ><button data-key="arrowright">▶</button>
+    <nav aria-label="Kontrol game">
+      <div id="pad">
+        <button data-key="w" aria-label="Atas">▲</button
+        ><button data-key="a" aria-label="Kiri">◀</button
+        ><button data-key="d" aria-label="Kanan">▶</button
+        ><button data-key="s" aria-label="Bawah">▼</button>
       </div>
-      <button data-key=" ">Tebas</button>
+      <div class="actions">
+        <button id="nova" data-key="e">Nova</button
+        ><button id="attack" data-key=" ">Tebas</button>
+      </div>
     </nav>
   </main>
   <script type="module" src="/src/main.ts"></script>

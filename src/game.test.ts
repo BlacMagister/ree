@@ -21,3 +21,22 @@ test("locked stairs open after combat and heal on ascent", () => {
   expect(s.floor).toBe(2);
   expect(s.hp).toBe(Math.min(100, hp + 25));
 });
+test("nova hits once per cooldown and carries XP to the next floor", () => {
+  const s = level(3);
+  expect(s.enemies[0].boss).toBe(true);
+  s.enemies = s.enemies.slice(0, 1);
+  Object.assign(s.enemies[0], { x: 250, y: 185 });
+  tick(s, 0.02, 0, 0, false, true);
+  tick(s, 0.02, 0, 0, false, true);
+  expect(s.enemies[0].hp).toBe(7);
+  s.hero.y = 58;
+  s.enemies[0].y = 58;
+  s.enemies[0].hp = 1;
+  tick(s, 0.02, 0, 0, true);
+  expect([s.floor, s.xp]).toEqual([4, 60]);
+});
+test("diagonal speed is capped", () => {
+  const s = level();
+  tick(s, 0.05, 1, -1, false);
+  expect(Math.hypot(s.hero.x - 240, s.hero.y - 185)).toBeCloseTo(5);
+});
